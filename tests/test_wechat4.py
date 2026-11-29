@@ -286,10 +286,10 @@ def test_write_config():
     tmp = tempfile.mkdtemp()
     try:
         path = os.path.join(tmp, "config.env")
-        wechat4.write_config(data_root="D:\\xwechat_files", path=path)
+        wechat4.write_config(data_root="C:\\wx_data\\xwechat_files", path=path)
         text = open(path, encoding="utf-8").read()
         check("写出了文件", os.path.isfile(path))
-        check("数据目录填好", "WECHAT_DATA_DIR=D:\\xwechat_files" in text)
+        check("数据目录填好", "WECHAT_DATA_DIR=C:\\wx_data\\xwechat_files" in text)
         check("导出命令指向 wechat4", "wechat4.py" in text and " export" in text)
         check("飞书三项留空", "FS_APP_ID=\n" in text and "FS_APP_SECRET=\n" in text
               and "FS_TABLE_ID=\n" in text)
@@ -303,7 +303,7 @@ def test_write_config():
         # 已填的值要保留
         with open(path, "w", encoding="utf-8") as fh:
             fh.write("FS_APP_ID=cli_xxx\nLLM_API_KEY=sk-yyy\n")
-        wechat4.write_config(data_root="D:\\xwechat_files", path=path)
+        wechat4.write_config(data_root="C:\\wx_data\\xwechat_files", path=path)
         text2 = open(path, encoding="utf-8").read()
         check("保留已填的 FS_APP_ID", "FS_APP_ID=cli_xxx" in text2)
         check("保留已填的 LLM_API_KEY", "LLM_API_KEY=sk-yyy" in text2)
@@ -321,8 +321,8 @@ def test_export_cmd_location_independent():
         path = os.path.join(tmp, "config.env")
         # 第一次生成（绝对路径版），再重跑一次 -> 应该变成相对路径
         with open(path, "w", encoding="utf-8") as fh:
-            fh.write('EXPORT_CMD="D:\\python.exe" "C:\\old\\collector\\wechat4.py" export\n')
-        wechat4.write_config(data_root="D:\\xwechat_files", path=path)
+            fh.write('EXPORT_CMD="C:\\old\\python.exe" "C:\\old\\collector\\wechat4.py" export\n')
+        wechat4.write_config(data_root="C:\\wx_data\\xwechat_files", path=path)
         text = open(path, encoding="utf-8").read()
         line = [l for l in text.splitlines() if l.startswith("EXPORT_CMD")][0]
         check("重跑后用相对路径", "collector\\wechat4.py" in line, line)
@@ -332,7 +332,7 @@ def test_export_cmd_location_independent():
         # 用户换了自己的解密工具就别覆盖
         with open(path, "w", encoding="utf-8") as fh:
             fh.write('EXPORT_CMD=python "C:\\mytool\\export.py"\n')
-        wechat4.write_config(data_root="D:\\xwechat_files", path=path)
+        wechat4.write_config(data_root="C:\\wx_data\\xwechat_files", path=path)
         text = open(path, encoding="utf-8").read()
         line = [l for l in text.splitlines() if l.startswith("EXPORT_CMD")][0]
         check("保留用户自定义的导出工具", "mytool" in line, line)
@@ -355,7 +355,7 @@ def test_set_config():
         shutil.copy(os.path.join(ROOT, "collector", "bridge.py"),
                     os.path.join(root, "collector", "bridge.py"))
         env_file = os.path.join(root, "config.env")
-        wechat4.write_config(data_root="D:\\xwechat_files", path=env_file)
+        wechat4.write_config(data_root="C:\\wx_data\\xwechat_files", path=env_file)
         old_env = os.environ.get("WEIXIN_ENV_FILE")
         os.environ["WEIXIN_ENV_FILE"] = env_file
         try:
@@ -369,7 +369,7 @@ def test_set_config():
         after = open(env_file, encoding="utf-8").read()
         check("FS_TABLE_ID 写进去了", "FS_TABLE_ID=abc/tbl123" in after, after[:200])
         check("LLM_API_KEY 写进去了", "LLM_API_KEY=sk-test" in after)
-        check("其它值没动", "WECHAT_DATA_DIR=D:\\xwechat_files" in after)
+        check("其它值没动", "WECHAT_DATA_DIR=C:\\wx_data\\xwechat_files" in after)
         check("注释还在", after.count("#") == before.count("#"), str(after.count("#")))
         # 再设一次，应该覆盖而不是追加
         wechat4.cmd_set(type("A", (), {"values": ["FS_TABLE_ID=new/tbl"]})())
@@ -454,7 +454,7 @@ def test_set_clip():
     try:
         env_file = os.path.join(tmp, "config.env")
         os.environ["WEIXIN_ENV_FILE"] = env_file
-        wechat4.write_config(data_root="D:\\xwechat_files", path=env_file)
+        wechat4.write_config(data_root="C:\\wx_data\\xwechat_files", path=env_file)
 
         wechat4.read_clipboard = lambda: "cli_fake_value"
         rc = wechat4.cmd_set_clip(type("A", (), {"keys": ["FS_APP_ID"]})())
@@ -491,7 +491,7 @@ def test_set_clip_rejects_bad_llm_key():
     try:
         env_file = os.path.join(tmp, "config.env")
         os.environ["WEIXIN_ENV_FILE"] = env_file
-        wechat4.write_config(data_root="D:\\xwechat_files", path=env_file)
+        wechat4.write_config(data_root="C:\\wx_data\\xwechat_files", path=env_file)
 
         wechat4.read_clipboard = lambda: "212410\nshort"
         rc = wechat4.cmd_set_clip(type("A", (), {"keys": ["LLM_API_KEY"]})())

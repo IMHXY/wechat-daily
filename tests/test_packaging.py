@@ -209,12 +209,18 @@ def test_no_leaked_identifiers():
         (r"https?://(?!open|xxx|your-tenant)[a-z0-9]{8,}\.feishu\.cn",
          "疑似真实飞书租户域名"),
     ]
+    # 这几条**连测试夹具也查**。前面那组是「形状像不像占位符」，
+    # 判不出来；这一组是「这台机器的真实布局」，必须堵死：
+    # 本机的数据目录和 Python 解释器都不在 C 盘，光看占位符形状看不出问题。
+    strict_rules = [
+        (r"[D-Z]:\\+xwechat_files", "真实微信数据目录（在本机非 C 盘）"),
+        (r"[D-Z]:\\+python\.exe", "真实 Python 路径（在本机非 C 盘）"),
+    ]
     hits = []
     for dirpath, dirs, files in os.walk(ROOT):
         dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git")]
         rel = os.path.relpath(dirpath, ROOT).replace("\\", "/")
-        if rel == "tests" or rel.startswith("tests/"):
-            continue  # 测试夹具里允许出现短假 id
+        is_test = rel == "tests" or rel.startswith("tests/")
         for fn in files:
             if not fn.endswith((".py", ".md", ".json", ".example", ".bat", ".sh", ".txt")):
                 continue
@@ -223,10 +229,12 @@ def test_no_leaked_identifiers():
                 text = open(path, encoding="utf-8").read()
             except Exception:
                 continue
-            for pat, desc in rules:
+            # strict_rules 哪里都查；rules 允许测试夹具里出现短假 id
+            active = list(strict_rules) if is_test else list(rules) + list(strict_rules)
+            for pat, desc in active:
                 for m in _re.finditer(pat, text):
                     hits.append("%s: %s (%s)" % (os.path.relpath(path, ROOT), desc, m.group(0)))
-    check("非测试文件里没有疑似真实标识", not hits, "; ".join(hits[:5]))
+    check("仓库里没有疑似真实标识", not hits, "; ".join(hits[:5]))
 
 
 def test_gitignore():
